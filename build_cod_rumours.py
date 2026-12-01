@@ -145,17 +145,10 @@ LEAK_TERMS = [
     "datamined",
 ]
 
-REJECTION_TERMS = [
-    "debunked",
-    "fake leak",
-    "fake rumour",
-    "fake rumor",
-    "false leak",
-    "disproven leak",
-    "debunk",
-]
-
-REPORT_TERMS = [
+# A report must be identified by the article title itself.
+# Words such as "could", "might" and "may" are deliberately
+# NOT used as evidence of a rumour.
+REPORT_TITLE_TERMS = [
     "report",
     "reports",
     "reportedly",
@@ -165,13 +158,8 @@ REPORT_TERMS = [
     "sources say",
     "insider claims",
     "insiders claim",
-    "could",
-    "might",
-    "may",
-    "potential",
-    "possible",
-    "expected",
-    "early",
+    "insider reveals",
+    "insiders reveal",
 ]
 
 REPORT_SUBJECTS = [
@@ -193,6 +181,17 @@ REPORT_SUBJECTS = [
     "ranked",
     "multiplayer",
     "warzone",
+    "sbmm",
+]
+
+REJECTION_TERMS = [
+    "debunked",
+    "fake leak",
+    "fake rumour",
+    "fake rumor",
+    "false leak",
+    "disproven leak",
+    "debunk",
 ]
 
 
@@ -383,24 +382,27 @@ def is_ordinary_news(title, searchable):
 
 def identify_rumour(title, searchable):
     """
-    Only accept clear leak/rumour wording or an attributed
-    speculative report. A question by itself is not enough.
+    Accept only:
+    - Titles with clear rumour, leak or datamine wording.
+    - Titles with a report indicator AND a relevant MW4 subject.
+
+    General uncertainty words in article descriptions are not enough.
     """
     title_text = normalise(title)
 
-    if contains_any(title_text, RUMOUR_TITLE_TERMS):
-        if contains_any(title_text, LEAK_TERMS):
-            return "LEAK"
+    # Clear leak or datamine wording in the title.
+    if contains_any(title_text, LEAK_TERMS):
+        return "LEAK"
 
+    # Clear rumour or speculation wording in the title.
+    if contains_any(title_text, RUMOUR_TITLE_TERMS):
         return "RUMOUR"
 
+    # A report must have both indicators in the title.
     if (
-        contains_any(searchable, REPORT_TERMS)
-        and contains_any(searchable, REPORT_SUBJECTS)
+        contains_any(title_text, REPORT_TITLE_TERMS)
+        and contains_any(title_text, REPORT_SUBJECTS)
     ):
-        if contains_any(searchable, LEAK_TERMS):
-            return "LEAK"
-
         return "RUMOUR"
 
     return None
@@ -480,7 +482,10 @@ def read_sources():
             category = identify_rumour(title, searchable)
 
             if not category:
-                print("REJECTED: no clear evidence of a rumour or leak")
+                print(
+                    "REJECTED: no clear rumour, leak or report "
+                    "wording in the title"
+                )
                 stats["rejected"] += 1
                 continue
 
@@ -603,7 +608,8 @@ def main():
     print("Starting MW4 Rumours & Leaks collector...")
     print("Game filter: MODERN WARFARE 4 ONLY")
     print("Period: Last", DAYS_BACK, "days")
-    print("Only clear leaks and attributed speculation are accepted.")
+    print("Only clear leaks and title-attributed reports are accepted.")
+    print("General uncertainty words in descriptions are ignored.")
     print("Confirmed news, guides and ordinary updates are excluded.")
     print("Historical 2019 articles are excluded.")
     print("Unverified claims will be labelled.")
