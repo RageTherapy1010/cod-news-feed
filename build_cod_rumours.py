@@ -18,27 +18,27 @@ OUTPUT_FILE = "cod-rumours.xml"
 
 USER_AGENT = "Mozilla/5.0 (compatible: RageTherapyMW4RSS/1.0)"
 
-# Google News searches for MW4 rumours, leaks and reports.
+# Exclude this article ONLY from the rumours and leaks feed.
+# It remains eligible for the separate normal COD News feed.
+EXCLUDED_URLS = {
+    "https://fenixbazaar.com/2026/11/18/mw4-season-1-reloaded-release-date/",
+}
+
 GOOGLE_NEWS_SEARCHES = [
     '"Modern Warfare 4" (leak OR leaked OR leaker OR datamine OR rumour OR rumor OR insider OR unconfirmed)',
     '"MW4" (leak OR leaked OR leaker OR datamine OR rumour OR rumor OR insider OR unconfirmed)',
     '"Modern Warfare IV" (leak OR leaked OR datamine OR rumour OR rumor OR insider)',
-
-    # Free discovery searches for public posts by selected leakers.
     'site:x.com/ForwardLeaks ("MW4" OR "Modern Warfare 4") (leak OR leaked OR datamine OR rumour OR rumor)',
     'site:x.com/GoingDarkCOD ("MW4" OR "Modern Warfare 4") (leak OR leaked OR datamine OR rumour OR rumor)',
     'site:x.com/fraxxing ("MW4" OR "Modern Warfare 4") (leak OR leaked OR datamine OR rumour OR rumor)',
 ]
 
-# Existing website source plus free official YouTube RSS feeds.
 RSS_SOURCES = {
     "GameRiv COD": "https://gameriv.com/call-of-duty/feed/",
-
     "WhosImmortal YouTube": (
         "https://www.youtube.com/feeds/videos.xml?"
         "channel_id=UCLEsipUKnZpQnGDJ1Dpk6wg"
     ),
-
     "Espresso YouTube": (
         "https://www.youtube.com/feeds/videos.xml?"
         "channel_id=UCnYuPwWC1WB3uasxSXoARXg"
@@ -402,9 +402,8 @@ def identify_rumour(title, searchable):
 def read_sources():
     articles = []
 
-    cutoff = datetime.datetime.now(
-        datetime.timezone.utc
-    ) - datetime.timedelta(days=DAYS_BACK)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    cutoff = now - datetime.timedelta(days=DAYS_BACK)
 
     for source_name, feed_url in get_rss_sources().items():
         print()
@@ -413,6 +412,7 @@ def read_sources():
 
         try:
             feed = fetch_feed(feed_url)
+
         except Exception as error:
             print("SOURCE ERROR:", error)
             continue
@@ -441,7 +441,13 @@ def read_sources():
             searchable = normalise(title + " " + description)
             published = get_entry_date(entry)
 
-            if published and published < cutoff:
+            if not published:
+                print("REJECTED: publication date unavailable")
+                stats["rejected"] += 1
+                continue
+
+            if published < cutoff or published > now:
+                print("REJECTED: outside the last 14 days")
                 stats["rejected"] += 1
                 continue
 
@@ -490,6 +496,14 @@ def read_sources():
 
             resolved_url = resolve_article_link(url)
 
+            # Exclude the Season 1 Reloaded article from this feed only.
+            if resolved_url.rstrip("/") in {
+                excluded.rstrip("/") for excluded in EXCLUDED_URLS
+            }:
+                print("REJECTED: Season 1 Reloaded article excluded")
+                stats["rejected"] += 1
+                continue
+
             article = {
                 "title": title,
                 "description": description,
@@ -523,10 +537,7 @@ def read_sources():
     articles = list(unique_articles.values())
 
     articles.sort(
-        key=lambda article: article["published"]
-        or datetime.datetime.min.replace(
-            tzinfo=datetime.timezone.utc
-        ),
+        key=lambda article: article["published"],
         reverse=True,
     )
 
@@ -573,10 +584,9 @@ def create_rss(articles):
 
         ET.SubElement(item, "description").text = description
 
-        if article["published"]:
-            ET.SubElement(item, "pubDate").text = (
-                email.utils.format_datetime(article["published"])
-            )
+        ET.SubElement(item, "pubDate").text = (
+            email.utils.format_datetime(article["published"])
+        )
 
     tree = ET.ElementTree(rss)
     ET.indent(tree, space="  ")
@@ -600,12 +610,13 @@ def main():
     print("Starting MW4 Rumours & Leaks collector...")
     print("Game filter: MODERN WARFARE 4 ONLY")
     print("Period: Last", DAYS_BACK, "days")
+    print("Excluded article: Fenix Bazaar Season 1 Reloaded")
     print("Sources: GameRiv, WhosImmortal, Espresso and Google News")
     print("Google News also searches for selected public X posts.")
     print("Only clear leaks and title-attributed reports are accepted.")
-    print("General uncertainty words in descriptions are ignored.")
     print("Confirmed news, guides and ordinary updates are excluded.")
     print("Historical 2019 articles are excluded.")
+    print("Items without a verifiable publication date are excluded.")
     print("Unverified claims will be labelled.")
     print("Google News links will be decoded when possible.")
 
