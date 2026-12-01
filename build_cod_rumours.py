@@ -18,14 +18,31 @@ OUTPUT_FILE = "cod-rumours.xml"
 
 USER_AGENT = "Mozilla/5.0 (compatible: RageTherapyMW4RSS/1.0)"
 
+# Google News searches for MW4 rumours, leaks and reports.
 GOOGLE_NEWS_SEARCHES = [
     '"Modern Warfare 4" (leak OR leaked OR leaker OR datamine OR rumour OR rumor OR insider OR unconfirmed)',
     '"MW4" (leak OR leaked OR leaker OR datamine OR rumour OR rumor OR insider OR unconfirmed)',
     '"Modern Warfare IV" (leak OR leaked OR datamine OR rumour OR rumor OR insider)',
+
+    # Free discovery searches for public posts by selected leakers.
+    'site:x.com/ForwardLeaks ("MW4" OR "Modern Warfare 4") (leak OR leaked OR datamine OR rumour OR rumor)',
+    'site:x.com/GoingDarkCOD ("MW4" OR "Modern Warfare 4") (leak OR leaked OR datamine OR rumour OR rumor)',
+    'site:x.com/fraxxing ("MW4" OR "Modern Warfare 4") (leak OR leaked OR datamine OR rumour OR rumor)',
 ]
 
+# Existing website source plus free official YouTube RSS feeds.
 RSS_SOURCES = {
     "GameRiv COD": "https://gameriv.com/call-of-duty/feed/",
+
+    "WhosImmortal YouTube": (
+        "https://www.youtube.com/feeds/videos.xml?"
+        "channel_id=UCLEsipUKnZpQnGDJ1Dpk6wg"
+    ),
+
+    "Espresso YouTube": (
+        "https://www.youtube.com/feeds/videos.xml?"
+        "channel_id=UCnYuPwWC1WB3uasxSXoARXg"
+    ),
 }
 
 MW4_TERMS = [
@@ -34,7 +51,6 @@ MW4_TERMS = [
     "mw4",
 ]
 
-# Exclude old articles resurfacing in Google News searches.
 OUTDATED_CONTEXT_TERMS = [
     "call of duty 2019",
     "modern warfare 2019",
@@ -145,9 +161,6 @@ LEAK_TERMS = [
     "datamined",
 ]
 
-# A report must be identified by the article title itself.
-# Words such as "could", "might" and "may" are deliberately
-# NOT used as evidence of a rumour.
 REPORT_TITLE_TERMS = [
     "report",
     "reports",
@@ -274,11 +287,6 @@ def fetch_feed(url):
 
 
 def resolve_article_link(url):
-    """
-    Decode Google News article URLs into direct publisher URLs.
-
-    If decoding fails, keep the original Google News URL.
-    """
     if not url:
         return url
 
@@ -324,21 +332,14 @@ def is_mw4_article(searchable):
 
 
 def is_outdated_article(title, searchable):
-    """
-    Reject historical Modern Warfare articles that Google News
-    may resurface in current MW4 searches.
-    """
     title_text = normalise(title)
 
     if contains_any(title_text, OUTDATED_CONTEXT_TERMS):
         return True
 
-    # Reject titles explicitly referring to the old 2019 COD era.
     if re.search(r"\b2019\b", title_text):
         return True
 
-    # Also reject older Modern Warfare 4 articles from the 2019 era
-    # when the year appears in the searchable article text.
     if (
         "modern warfare" in searchable
         and re.search(r"\b2019\b", searchable)
@@ -381,24 +382,14 @@ def is_ordinary_news(title, searchable):
 
 
 def identify_rumour(title, searchable):
-    """
-    Accept only:
-    - Titles with clear rumour, leak or datamine wording.
-    - Titles with a report indicator AND a relevant MW4 subject.
-
-    General uncertainty words in article descriptions are not enough.
-    """
     title_text = normalise(title)
 
-    # Clear leak or datamine wording in the title.
     if contains_any(title_text, LEAK_TERMS):
         return "LEAK"
 
-    # Clear rumour or speculation wording in the title.
     if contains_any(title_text, RUMOUR_TITLE_TERMS):
         return "RUMOUR"
 
-    # A report must have both indicators in the title.
     if (
         contains_any(title_text, REPORT_TITLE_TERMS)
         and contains_any(title_text, REPORT_SUBJECTS)
@@ -443,6 +434,7 @@ def read_sources():
             description = clean_text(
                 entry.get("summary", "")
                 or entry.get("description", "")
+                or entry.get("media_description", "")
             )
 
             url = entry.get("link", "")
@@ -608,6 +600,8 @@ def main():
     print("Starting MW4 Rumours & Leaks collector...")
     print("Game filter: MODERN WARFARE 4 ONLY")
     print("Period: Last", DAYS_BACK, "days")
+    print("Sources: GameRiv, WhosImmortal, Espresso and Google News")
+    print("Google News also searches for selected public X posts.")
     print("Only clear leaks and title-attributed reports are accepted.")
     print("General uncertainty words in descriptions are ignored.")
     print("Confirmed news, guides and ordinary updates are excluded.")
