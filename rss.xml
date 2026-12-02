@@ -6,6 +6,14 @@
     <description>Recent Call of Duty news, updates, guides and tips.</description>
     <language>en</language>
     <item>
+      <title>A PvE DMZ playlist finally arrives in Call of Duty: Modern Warfare 4, meaning you probably won't have to worry about other players</title>
+      <link>https://www.eurogamer.net/call-of-duty-modern-warfare-4-dmz-pve-rules-season-1-reloaded</link>
+      <guid>https://www.eurogamer.net/call-of-duty-modern-warfare-4-dmz-pve-rules-season-1-reloaded</guid>
+      <pubDate>Wed, 02 Dec 2026 09:35:40 +0000</pubDate>
+      <source>Eurogamer</source>
+      <description>Call of Duty: Modern Warfare 4 players have been asking for a PvE version of the DMZ extraction mode since it was unveiled, well before the game came out. But for months, developer Infinity Ward refused to provide it. Until now. Read more</description>
+    </item>
+    <item>
       <title>Call of Duty: Modern Warfare 4 and Call of Duty: Warzone Season 1 Reloaded</title>
       <link>https://www.callofduty.com/blog/2026/12/call-of-duty-modern-warfare-4-warzone-season-1-reloaded-announcement</link>
       <guid>https://www.callofduty.com/blog/2026/12/call-of-duty-modern-warfare-4-warzone-season-1-reloaded-announcement</guid>
@@ -67,14 +75,6 @@
       <guid>https://www.callofduty.com/patchnotes/2026/11/call-of-duty-modern-warfare-4-season-1-patch-notes</guid>
       <pubDate>Thu, 19 Nov 2026 19:00:00 +0000</pubDate>
       <source>Official Call of Duty</source>
-    </item>
-    <item>
-      <title>Modern Warfare 4 increased SBMM in DMZ despite multiplayer backlash: Report - Dexerto</title>
-      <link>https://www.dexerto.com/call-of-duty/modern-warfare-4-increased-sbmm-in-dmz-despite-multiplayer-backlash-report-3429314</link>
-      <guid>https://www.dexerto.com/call-of-duty/modern-warfare-4-increased-sbmm-in-dmz-despite-multiplayer-backlash-report-3429314</guid>
-      <pubDate>Wed, 18 Nov 2026 10:32:22 +0000</pubDate>
-      <source>Dexerto</source>
-      <description>Infinity Ward has reportedly tweaked Modern Warfare 4’s DMZ matchmaking to give player skill more weight when putting lobbies together.</description>
     </item>
   </channel>
 </rss>
